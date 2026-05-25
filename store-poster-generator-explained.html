@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Store Poster Generator — 技能架构解析</title>
+    <style>
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            font-size: 15px;
+            scroll-behavior: smooth;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, "Segoe UI", Arial, sans-serif;
+            font-weight: 400;
+            line-height: 1.7;
+            color: #3D3535;
+            background: #FAF6F1;
+        }
+
+        .report {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 80px 64px;
+        }
+
+        .report-header {
+            margin-bottom: 56px;
+            padding-bottom: 32px;
+            border-bottom: 1px solid #E8DDD4;
+        }
+
+        .report-title {
+            font-size: 32px;
+            font-weight: 700;
+            line-height: 1.2;
+            color: #2B2424;
+            margin-bottom: 8px;
+        }
+
+        .report-subtitle {
+            font-size: 18px;
+            font-weight: 400;
+            color: #7A6B63;
+            line-height: 1.4;
+            margin-bottom: 16px;
+        }
+
+        .report-meta {
+            font-size: 13px;
+            color: #9A8B82;
+            line-height: 1.5;
+        }
+
+        .report-meta span + span::before {
+            content: " · ";
+        }
+
+        .toc {
+            margin-bottom: 56px;
+            padding: 24px 0;
+        }
+
+        .toc-title {
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #9A8B82;
+            margin-bottom: 16px;
+        }
+
+        .toc-list {
+            list-style: none;
+        }
+
+        .toc-list li {
+            margin-bottom: 8px;
+        }
+
+        .toc-list a {
+            font-size: 14px;
+            color: #D4694E;
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: border-color 0.2s;
+            cursor: pointer;
+        }
+
+        .toc-list a:hover {
+            border-bottom-color: #D4694E;
+        }
+
+        section {
+            margin-bottom: 56px;
+            scroll-margin-top: 24px;
+        }
+
+        h2 {
+            font-size: 24px;
+            font-weight: 600;
+            line-height: 1.3;
+            color: #2B2424;
+            margin-bottom: 24px;
+            padding-top: 8px;
+            scroll-margin-top: 24px;
+        }
+
+        h3 {
+            font-size: 18px;
+            font-weight: 600;
+            line-height: 1.4;
+            color: #3D3535;
+            margin-top: 32px;
+            margin-bottom: 16px;
+        }
+
+        h4 {
+            font-size: 15px;
+            font-weight: 600;
+            line-height: 1.5;
+            color: #4A3F3F;
+            margin-top: 24px;
+            margin-bottom: 12px;
+        }
+
+        p {
+            margin-bottom: 16px;
+        }
+
+        ul, ol {
+            margin-bottom: 16px;
+            padding-left: 24px;
+        }
+
+        li {
+            margin-bottom: 6px;
+            line-height: 1.6;
+        }
+
+        li::marker {
+            color: #C4A99A;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 24px 0;
+            font-size: 14px;
+        }
+
+        thead {
+            border-bottom: 2px solid #D4694E;
+        }
+
+        th {
+            font-weight: 600;
+            text-align: left;
+            padding: 10px 12px;
+            color: #2B2424;
+        }
+
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #E8DDD4;
+            color: #4A3F3F;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        blockquote {
+            border-left: 3px solid #D4694E;
+            padding-left: 20px;
+            margin: 24px 0;
+            color: #7A6B63;
+            font-style: normal;
+        }
+
+        code {
+            font-family: "SF Mono", "Fira Code", "Fira Mono", Menlo, Consolas, monospace;
+            font-size: 13px;
+            background: #F0EBE4;
+            padding: 2px 6px;
+            border-radius: 2px;
+        }
+
+        pre {
+            background: #F0EBE4;
+            padding: 20px 24px;
+            margin: 24px 0;
+            overflow-x: auto;
+            line-height: 1.5;
+        }
+
+        pre code {
+            background: none;
+            padding: 0;
+            font-size: 13px;
+        }
+
+        .figure {
+            margin: 32px 0;
+            text-align: center;
+        }
+
+        .figure-caption {
+            margin-top: 12px;
+            font-size: 11px;
+            color: #9A8B82;
+            line-height: 1.5;
+            text-align: left;
+        }
+
+        .figure-caption strong {
+            color: #4A3F3F;
+        }
+
+        hr {
+            border: none;
+            border-top: 1px solid #E8DDD4;
+            margin: 40px 0;
+        }
+
+        a {
+            color: #D4694E;
+            text-decoration: none;
+            border-bottom: 1px solid rgba(212, 105, 78, 0.3);
+            transition: border-color 0.2s;
+        }
+
+        a:hover {
+            border-bottom-color: #D4694E;
+        }
+
+        .report-footer {
+            margin-top: 56px;
+            padding-top: 24px;
+            border-top: 1px solid #E8DDD4;
+            font-size: 12px;
+            color: #B5A59C;
+        }
+
+        /* Architecture diagram */
+        .arch-diagram {
+            background: #FFFFFF;
+            border: 1px solid #E8DDD4;
+            padding: 32px 24px;
+            margin: 24px 0;
+            font-family: "SF Mono", "Fira Code", Menlo, monospace;
+            font-size: 12px;
+            line-height: 1.8;
+            overflow-x: auto;
+            white-space: pre;
+            color: #3D3535;
+        }
+
+        .highlight-box {
+            background: #FFFFFF;
+            border-left: 3px solid #D4694E;
+            padding: 16px 20px;
+            margin: 24px 0;
+        }
+
+        .highlight-box p {
+            margin-bottom: 0;
+        }
+
+        .flow-step {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 16px;
+            gap: 12px;
+        }
+
+        .flow-step-num {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            background: #D4694E;
+            color: #fff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .flow-step-content {
+            flex: 1;
+            padding-top: 3px;
+        }
+
+        .flow-step-content strong {
+            color: #2B2424;
+        }
+
+        .tag {
+            display: inline-block;
+            font-size: 11px;
+            padding: 2px 8px;
+            background: #F0EBE4;
+            color: #7A6B63;
+            border-radius: 2px;
+            margin-right: 4px;
+        }
+
+        .tag--accent {
+            background: rgba(212, 105, 78, 0.1);
+            color: #D4694E;
+        }
+
+        @media print {
+            body { font-size: 12px; background: #fff; }
+            .report { max-width: none; padding: 0; margin: 0; }
+            h2 { page-break-after: avoid; }
+            table, .figure, .arch-diagram { page-break-inside: avoid; }
+            a { border-bottom: none; color: #3D3535; }
+        }
+
+        @media (max-width: 768px) {
+            .report { padding: 40px 24px; }
+            .report-title { font-size: 26px; }
+            h2 { font-size: 20px; }
+            table { font-size: 13px; }
+            th, td { padding: 8px; }
+        }
+    </style>
+</head>
+<body>
+    <article class="report">
+        <header class="report-header">
+            <h1 class="report-title">Store Poster Generator 技能架构解析</h1>
+            <p class="report-subtitle">门店运营海报聚合助手 — 从商品照片到高质量海报的端到端 AI 生成系统</p>
+            <div class="report-meta">
+                <span>Skill Architecture Report</span>
+                <span>2025-05-25</span>
+            </div>
+        </header>
+
+        <nav class="toc">
+            <p class="toc-title">目录</p>
+            <ol class="toc-list">
+                <li><a href="#overview">概述与目标</a></li>
+                <li><a href="#architecture">系统架构</a></li>
+                <li><a href="#execution-flow">执行流程</a></li>
+                <li><a href="#cli-system">CLI 工具链</a></li>
+                <li><a href="#category-system">品类提示词系统</a></li>
+                <li><a href="#sub-skills">子技能路由</a></li>
+                <li><a href="#mcp-integration">MCP 协议集成</a></li>
+                <li><a href="#browser-pipeline">浏览器自动化 Pipeline</a></li>
+                <li><a href="#design-decisions">关键设计决策</a></li>
+            </ol>
+        </nav>
+
+        <!-- Section 1: Overview -->
+        <section id="overview">
+            <h2>概述与目标</h2>
+
+            <div class="highlight-box">
+                <p><strong>核心定位：</strong>帮助没有设计能力的门店商家，通过拍照上传或文字描述，快速生成一张接近可用的营销海报。</p>
+            </div>
+
+            <h3>用户痛点</h3>
+            <p>大部分线下门店商家面临三重困境：</p>
+            <ul>
+                <li><strong>能力缺失</strong> — 不具备视觉设计能力，也缺乏运营策划思路</li>
+                <li><strong>成本高昂</strong> — 自行设计需要专人投入，外包又带来额外费用</li>
+                <li><strong>效率低下</strong> — 跟进节日/活动需要大量精力，门店经营本身已让人疲于应对</li>
+            </ul>
+
+            <h3>解决方案</h3>
+            <p>Store Poster Generator 将海报生成过程缩减为一条简单链路：</p>
+
+            <div class="flow-step">
+                <div class="flow-step-num">1</div>
+                <div class="flow-step-content"><strong>输入</strong> — 用户上传商品照片或提供文字描述</div>
+            </div>
+            <div class="flow-step">
+                <div class="flow-step-num">2</div>
+                <div class="flow-step-content"><strong>智能识别</strong> — AI 自动识别商品品类，匹配提示词模板</div>
+            </div>
+            <div class="flow-step">
+                <div class="flow-step-num">3</div>
+                <div class="flow-step-content"><strong>生成</strong> — 调用 AI 图像模型生成高质量海报</div>
+            </div>
+            <div class="flow-step">
+                <div class="flow-step-num">4</div>
+                <div class="flow-step-content"><strong>交付</strong> — 下载到本地或联动钉钉 AI 印打印</div>
+            </div>
+
+            <h3>覆盖海报类型</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>类别</th>
+                        <th>典型场景</th>
+                        <th>优先级</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>促销/折扣海报</td><td>门店外部/橱窗</td><td>P0</td></tr>
+                    <tr><td>节日/主题海报</td><td>货架端头/侧面</td><td>P0</td></tr>
+                    <tr><td>限时抢购海报</td><td>货架端头/侧面</td><td>P0</td></tr>
+                    <tr><td>新品/爆款展示</td><td>门店外部/橱窗</td><td>P0</td></tr>
+                    <tr><td>会员招募海报</td><td>收银台/吧台</td><td>P1</td></tr>
+                    <tr><td>场景化应用海报</td><td>吊旗/A4 贴纸</td><td>P1</td></tr>
+                    <tr><td>营业信息海报</td><td>门店外部/橱窗</td><td>P1</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- Section 2: Architecture -->
+        <section id="architecture">
+            <h2>系统架构</h2>
+
+            <p>整体采用 <strong>分层编排 + 子技能路由</strong> 的架构设计。SKILL.md 作为顶层编排器（Orchestrator），不直接执行图像生成，而是根据用户输入路由到合适的子技能完成最终生成。</p>
+
+            <div class="arch-diagram">┌─────────────────────────────────────────────────────────┐
+│                    SKILL.md (Orchestrator)               │
+│  • 解析用户输入（图片/文字）                               │
+│  • 识别商品品类 → 加载提示词                               │
+│  • 路由决策 → 选择子技能                                   │
+└─────────────────────┬───────────────────────────────────┘
+                      │
+        ┌─────────────┼─────────────┐
+        ▼             ▼             ▼
+┌──────────────┐┌──────────────┐┌──────────────┐
+│  categories/ ││  Sub-skills  ││  scripts/    │
+│              ││              ││  cli.py      │
+│ base.txt     ││ creative-    ││  main.py     │
+│ fresh.txt    ││ poster-      ││  commands/   │
+│ snacks_      ││ generator    ││  services/   │
+│ drinks.txt   ││              ││  utils/      │
+│ ...          ││ fallback-    ││              │
+│              ││ image-       │└──────────────┘
+└──────────────┘│ generator    │       │
+                └──────┬───────┘       │
+                       │               │
+                       ▼               ▼
+              ┌──────────────┐  ┌──────────────┐
+              │  MCP Server  │  │  Browser     │
+              │  (visual-    │  │  Pipeline    │
+              │   creator)   │  │  (Meituan)   │
+              │  JSON-RPC    │  │  CDP / PW    │
+              └──────────────┘  └──────────────┘</div>
+            <p class="figure-caption"><strong>图 1.</strong> Store Poster Generator 整体架构图。顶层 SKILL.md 编排器负责意图理解与路由，底层通过 MCP 协议调用远程图像生成服务，或通过 Browser Pipeline 执行浏览器自动化任务。</p>
+        </section>
+
+        <!-- Section 3: Execution Flow -->
+        <section id="execution-flow">
+            <h2>执行流程</h2>
+
+            <p>技能的执行分为三个核心步骤，每一步都有明确的输入输出契约：</p>
+
+            <h3>Step 1 — 判断用户输入</h3>
+            <ul>
+                <li>检查用户是否提供了图片（URL 或本地路径）</li>
+                <li>如有图片，调用 <code>dt_media_upload</code> 上传至钉钉获取可访问的下载链接</li>
+                <li>忽略历史对话中的风格记忆 — 每个产品视为全新生成任务</li>
+            </ul>
+
+            <h3>Step 2 — 品类识别与提示词加载</h3>
+            <ul>
+                <li><strong>始终加载</strong> <code>categories/base.txt</code> 作为通用海报要求</li>
+                <li>根据商品描述匹配具体品类文件（如生鲜→fresh.txt）</li>
+                <li>用户明确指定的风格优先级 > 品类默认提示词</li>
+            </ul>
+
+            <h3>Step 3 — 子技能路由与执行</h3>
+            <ul>
+                <li>根据生成需求类型（海报/通用图像）选择对应子技能</li>
+                <li>读取子技能的 SKILL.md 获取执行指引</li>
+                <li>通过 CLI 工具链调用底层 MCP 服务完成图像生成</li>
+            </ul>
+
+            <div class="highlight-box">
+                <p><strong>提示词优先级规则：</strong>用户明确要求 > 品类默认提示词 > base.txt 通用要求。冲突时以高优先级为准。</p>
+            </div>
+        </section>
+
+        <!-- Section 4: CLI System -->
+        <section id="cli-system">
+            <h2>CLI 工具链</h2>
+
+            <p>所有底层能力通过统一的 CLI 入口暴露，避免 Agent 直接操作脚本文件。调用方式：</p>
+
+            <pre><code>WUKONG_USER_WORKDIR=&lt;工作区根目录&gt; uv run python scripts/cli.py &lt;command&gt; [options]</code></pre>
+
+            <h3>CLI 启动流程 (cli.py)</h3>
+            <ol>
+                <li>确保 <code>uv</code> 包管理器可用</li>
+                <li>定位或创建 <code>.venv</code> 虚拟环境</li>
+                <li>通过 <code>uv pip install -r dependencies.txt</code> 同步依赖（自动跳过已安装项）</li>
+                <li>注入 <code>SKILL_VENV_PYTHON</code> 环境变量供子进程使用</li>
+                <li>用 venv Python 执行 <code>main.py</code> 并透传所有参数</li>
+            </ol>
+
+            <h3>命令自动发现 (main.py)</h3>
+            <p><code>main.py</code> 使用 <code>pkgutil.iter_modules</code> 自动扫描 <code>commands/</code> 目录，导入每个模块并调用其 <code>register()</code> 方法注册子命令。模块可通过 <code>DISABLED = True</code> 控制是否暴露。</p>
+
+            <h3>核心命令列表</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>命令</th>
+                        <th>功能</th>
+                        <th>关键参数</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>generate-image create</code></td>
+                        <td>统一图片生成入口（自动路由文生图/图生图）</td>
+                        <td><code>--text</code>, <code>--image-urls</code>, <code>--image-size</code></td>
+                    </tr>
+                    <tr>
+                        <td><code>generate-image query-task</code></td>
+                        <td>查询异步图生图任务结果</td>
+                        <td><code>--task-id</code></td>
+                    </tr>
+                    <tr>
+                        <td><code>mcp &lt;subskill&gt; list</code></td>
+                        <td>列出子技能 MCP Server 的可用工具</td>
+                        <td>subskillname</td>
+                    </tr>
+                    <tr>
+                        <td><code>mcp &lt;subskill&gt; call</code></td>
+                        <td>调用 MCP Server 的指定工具</td>
+                        <td>tool, <code>--params</code></td>
+                    </tr>
+                    <tr>
+                        <td><code>skill-context</code></td>
+                        <td>获取技能相关目录路径上下文</td>
+                        <td><code>--key</code></td>
+                    </tr>
+                    <tr>
+                        <td><code>skill-exists</code></td>
+                        <td>检查技能是否已安装</td>
+                        <td><code>--skillname</code></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>依赖管理</h3>
+            <p>运行时依赖极简，仅需两个包：</p>
+            <pre><code>requests>=2.28.0
+Pillow>=10.0.0</code></pre>
+            <p>依赖通过 <code>uv</code> 管理，虚拟环境位于 <code>workspace/.store-poster-generator/venv</code>，损坏时自动重建。</p>
+        </section>
+
+        <!-- Section 5: Category System -->
+        <section id="category-system">
+            <h2>品类提示词系统</h2>
+
+            <p>品类系统是连接"商品识别"与"海报风格"的桥梁。根据用户描述的商品信息自动匹配预置的提示词文件，确保生成的海报符合该品类的视觉惯例。</p>
+
+            <h3>提示词文件结构</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>品类文件</th>
+                        <th>覆盖商品关键词</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td><code>base.txt</code></td><td>所有商品（通用要求，始终加载）</td></tr>
+                    <tr><td><code>fresh.txt</code></td><td>肉禽蛋、水产、蔬菜、水果</td></tr>
+                    <tr><td><code>dairy_daily.txt</code></td><td>牛奶、酸奶、豆腐、面条、熟食</td></tr>
+                    <tr><td><code>grain_oil.txt</code></td><td>大米、食用油、酱油、醋、调味料</td></tr>
+                    <tr><td><code>snacks_drinks.txt</code></td><td>饮料、零食、饼干、糖果、酒水</td></tr>
+                    <tr><td><code>personal_cleaning.txt</code></td><td>洗发水、沐浴露、洗衣液、纸巾</td></tr>
+                    <tr><td><code>mother_baby_health.txt</code></td><td>奶粉、纸尿裤、保健品、营养品</td></tr>
+                    <tr><td><code>home_living.txt</code></td><td>厨具、收纳用品、家用小电器</td></tr>
+                    <tr><td><code>festival_gift.txt</code></td><td>礼盒、节日商品、会员专属</td></tr>
+                </tbody>
+            </table>
+
+            <h3>base.txt 通用规则</h3>
+            <blockquote>
+                <p>海报需清晰表达商品卖点、价格、促销信息。视觉风格简洁明亮，文字优先级：主标题 > 卖点 > 价格 > 说明文字。突出商品本身，保持电商/商超常规展示逻辑。</p>
+            </blockquote>
+
+            <h3>叠加逻辑</h3>
+            <p>品类提示词采用<strong>叠加（additive）</strong>而非覆盖策略：</p>
+            <ol>
+                <li>始终加载 <code>base.txt</code> 作为底层</li>
+                <li>根据识别结果叠加 1-N 个品类文件</li>
+                <li>用户自定义风格与叠加结果冲突时，自动忽略冲突部分</li>
+            </ol>
+        </section>
+
+        <!-- Section 6: Sub-skills -->
+        <section id="sub-skills">
+            <h2>子技能路由</h2>
+
+            <p>主技能（SKILL.md）本身不直接生成图像，而是作为编排器将请求路由到专门的子技能。当前包含两个子技能：</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>子技能</th>
+                        <th>用途</th>
+                        <th>优先级</th>
+                        <th>技术实现</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>creative-poster-generator</code></td>
+                        <td>专业海报生成</td>
+                        <td>中</td>
+                        <td>调用 visual-creator MCP 工具</td>
+                    </tr>
+                    <tr>
+                        <td><code>fallback-image-generator</code></td>
+                        <td>兜底通用海报</td>
+                        <td>低</td>
+                        <td>调用 Agent 内置 generate_image</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>creative-poster-generator</h3>
+            <p>主力子技能，特点：</p>
+            <ul>
+                <li>支持<strong>文生图</strong>和<strong>图生图</strong>两种模式</li>
+                <li>文生图：通过自然语言提示词直接生成海报（同步返回）</li>
+                <li>图生图：提交异步任务，Agent 轮询获取结果</li>
+                <li>自动裁剪底部 40px AI 水印区域</li>
+                <li>默认分辨率 960×1280（竖版海报）</li>
+                <li>生成后自动下载保存到用户工作空间</li>
+            </ul>
+
+            <h3>fallback-image-generator</h3>
+            <p>兜底方案，当 MCP 服务不可用或主技能调用失败时启用：</p>
+            <ul>
+                <li>使用 Agent 内置的 <code>generate_image</code> 能力</li>
+                <li>功能与主技能基本一致，但不经过 MCP 协议</li>
+                <li>质量可能略低于 MCP 专用模型</li>
+            </ul>
+
+            <h3>提示词构建六模块法</h3>
+            <p>海报提示词被拆解为六个结构化模块，确保 AI 模型获得完整的视觉信息：</p>
+            <ol>
+                <li><strong>画面结构与主视觉</strong> — 定基调</li>
+                <li><strong>背景细节</strong> — 定质感</li>
+                <li><strong>主体形象</strong> — 上/中/下分区叙事</li>
+                <li><strong>动势与层次</strong> — 引导视线</li>
+                <li><strong>文字排版</strong> — 留白策略</li>
+                <li><strong>风格总结</strong> — 最终渲染</li>
+            </ol>
+        </section>
+
+        <!-- Section 7: MCP Integration -->
+        <section id="mcp-integration">
+            <h2>MCP 协议集成</h2>
+
+            <p>技能通过 <strong>Model Context Protocol (MCP)</strong> 与远程图像生成服务通信，采用标准 JSON-RPC 2.0 协议。</p>
+
+            <h3>通信流程</h3>
+            <div class="arch-diagram">Agent ─── cli.py ─── call_mcp.py ─── HTTP POST ─── MCP Server
+                                                   │
+                                          JSON-RPC 2.0 Request
+                                          {
+                                            "jsonrpc": "2.0",
+                                            "id": uuid,
+                                            "method": "tools/call",
+                                            "params": {
+                                              "name": "generation_poster_by_text",
+                                              "arguments": { ... }
+                                            }
+                                          }</div>
+
+            <h3>MCP 配置发现</h3>
+            <p>MCP 服务 URL 通过配置文件动态发现，路径为：</p>
+            <pre><code>$AGENT_WORK_ROOT/workspace/.runtime-config/{subskillname}/mcp-config.json</code></pre>
+            <p>配置支持直接 URL 或 <code>$ENV_VAR</code> 环境变量引用。</p>
+
+            <h3>响应解析</h3>
+            <p>MCP Server 可能返回两种格式：</p>
+            <ul>
+                <li><strong>标准 JSON</strong> — 直接解析 <code>result</code> 字段</li>
+                <li><strong>SSE (Server-Sent Events)</strong> — 逐行解析 <code>data:</code> 前缀的 JSON</li>
+            </ul>
+
+            <h3>图生图异步模式</h3>
+            <p>图生图采用异步任务模型：</p>
+            <ol>
+                <li>调用 <code>start_image_generation</code> 提交任务 → 获取 taskId</li>
+                <li>Agent 每 3-5 秒调用 <code>query-task</code> 轮询状态</li>
+                <li>状态为 <code>SUCCEEDED</code> 时下载图片并保存到本地</li>
+                <li>超时（最大 60 次轮询）或 <code>FAILED</code> 时报错</li>
+            </ol>
+        </section>
+
+        <!-- Section 8: Browser Pipeline -->
+        <section id="browser-pipeline">
+            <h2>浏览器自动化 Pipeline</h2>
+
+            <p>技能内置了一套轻量级浏览器自动化框架，用于美团等第三方平台的数据获取（如商品信息搜索、竞品海报参考）。</p>
+
+            <h3>Pipeline 架构</h3>
+            <p>基于<strong>步骤（Step）</strong>的流水线设计模式：</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>组件</th>
+                        <th>职责</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td><code>Pipeline</code></td><td>流水线调度器 — 按序执行步骤，支持运行时插入/移除/替换</td></tr>
+                    <tr><td><code>PipelineStep</code></td><td>步骤基类 — 定义 run()、should_skip() 接口</td></tr>
+                    <tr><td><code>PipelineContext</code></td><td>上下文容器 — 跨步骤传递数据，记录执行结果</td></tr>
+                    <tr><td><code>StepResult</code></td><td>执行结果 — SUCCESS / FAILED / SKIPPED 三态</td></tr>
+                </tbody>
+            </table>
+
+            <h3>美团工作流示例</h3>
+            <p>美团集成暴露三个原子操作：</p>
+            <pre><code># 编排示例
+ctx = run_check_login()      # 检测登录状态
+if not logged_in:
+    run_login()              # 打开登录页等待用户操作
+    run_check_login()        # 再次确认
+run_search(keyword="麦当劳")  # 执行商品搜索</code></pre>
+
+            <h3>Detached Worker 模式</h3>
+            <p>浏览器操作以"分离式子进程"执行：主进程启动 Worker 后立即返回，Worker 在后台通过 CDP (Chrome DevTools Protocol) 控制浏览器。这样设计的好处：</p>
+            <ul>
+                <li>Agent 不会被长时间的浏览器操作阻塞</li>
+                <li>可通过 result_file 文件异步获取执行结果</li>
+                <li>支持"打断"模式（如等待用户手动登录）</li>
+            </ul>
+        </section>
+
+        <!-- Section 9: Design Decisions -->
+        <section id="design-decisions">
+            <h2>关键设计决策</h2>
+
+            <h3>1. 脚本封装，禁止外泄</h3>
+            <div class="highlight-box">
+                <p>核心原则：禁止将 scripts/ 目录复制到用户工作区，禁止 Agent 分析/解读脚本代码。所有操作只能通过 <code>uv run python scripts/cli.py</code> 统一入口执行。</p>
+            </div>
+            <p>这一决策确保了技能的封装性 — Agent 只需理解命令接口，而不需要理解底层实现细节。</p>
+
+            <h3>2. 无状态设计</h3>
+            <p>默认无长期记忆、无持久状态。每次对话独立处理，避免不同商品间的风格串扰。这是因为每个产品可能有完全不同的视觉需求。</p>
+
+            <h3>3. 水印自动处理</h3>
+            <p>AI 生成模型会在底部添加 40px "AI 生成"水印。技能通过两步策略解决：</p>
+            <ol>
+                <li><strong>请求时</strong>：将目标高度增加 40px（如 1280→1320）</li>
+                <li><strong>结果时</strong>：使用 Pillow 裁剪底部 40px 区域</li>
+            </ol>
+            <p>最终交付给用户的图片是精确的目标尺寸，无水印。</p>
+
+            <h3>4. 实时时间获取</h3>
+            <p>禁止凭训练数据推测当前日期。涉及时间的内容（如节日海报）必须先执行 <code>date</code> 命令获取实时时间，确保生成的节日/季节信息准确。</p>
+
+            <h3>5. 生鲜视觉安全</h3>
+            <blockquote>
+                <p>如果涉及实物生鲜品类，禁止将实物渲染得过"生"。例如生螃蟹/虾仁，应使用熟制品的红色效果代替，避免视觉上"吓人"。</p>
+            </blockquote>
+
+            <h3>6. 品牌安全</h3>
+            <p>禁止在用户未明确产品品牌或未上传参考图时，凭空在海报中使用品牌等视觉内容，避免侵权风险。</p>
+
+            <h3>7. 字体策略</h3>
+            <p>除非用户明确指定，主体字体统一使用<strong>艺术字体</strong>，禁止使用生硬的黑体/楷体等。这确保了海报的视觉吸引力。</p>
+        </section>
+
+        <footer class="report-footer">
+            Generated from store-poster-generator skill source · Architecture Report
+        </footer>
+    </article>
+</body>
+</html>
